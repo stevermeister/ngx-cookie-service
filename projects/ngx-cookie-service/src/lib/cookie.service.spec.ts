@@ -153,6 +153,23 @@ describe('NgxCookieServiceService', () => {
         expect(Object.getOwnPropertyDescriptor(cookies, '__proto__')?.value).toEqual('x');
         expect(Object.getPrototypeOf(cookies)).toBe(Object.prototype);
       });
+      it('should not let a percent-encoded name pose as a __Host- or __Secure- cookie', () => {
+        // A sibling subdomain can set "%5F_Host-csrf" with a longer path, so the browser lists it first
+        documentCookieGetterSpy.mockReturnValue('%5F_Host-csrf=ATTACKER; __Host-csrf=REAL; %5F_Secure-sid=ATTACKER; __Secure-sid=REAL');
+
+        expect(cookieService.getAll()).toEqual({ '__Host-csrf': 'REAL', '__Secure-sid': 'REAL' });
+        expect(cookieService.get('__Host-csrf')).toEqual('REAL');
+      });
+      it('should match the __Host- and __Secure- prefixes case-insensitively, like browsers', () => {
+        documentCookieGetterSpy.mockReturnValue('%5F_host-csrf=ATTACKER; _%5FSECURE-sid=ATTACKER; %5F%5FHost-x=ATTACKER');
+
+        expect(cookieService.getAll()).toEqual({});
+      });
+      it('should still decode other percent-encoded names, and keep literal prefixed names', () => {
+        documentCookieGetterSpy.mockReturnValue('my%20cookie=1; %5Fsecure=2; __Host-csrf=REAL; __Secure-sid=REAL');
+
+        expect(cookieService.getAll()).toEqual({ 'my cookie': '1', _secure: '2', '__Host-csrf': 'REAL', '__Secure-sid': 'REAL' });
+      });
     });
     describe('#set', () => {
       it('should set cookie with default SameSite option', () => {
@@ -464,6 +481,13 @@ describe('NgxCookieServiceService', () => {
         cookieService.deleteAll();
 
         expect(deleteSpy.mock.calls.map((call) => call[0])).toEqual(['hasOwnProperty', '__proto__', 'b']);
+      });
+      it('should not treat a percent-encoded name as a __Host- cookie', () => {
+        const deleteSpy = vi.spyOn(cookieService, 'delete');
+        documentCookieGetterSpy.mockReturnValue('%5F_Host-csrf=ATTACKER; b=1');
+        cookieService.deleteAll();
+
+        expect(deleteSpy.mock.calls.map((call) => call[0])).toEqual(['b']);
       });
     });
     const configure = (provider: EnvironmentProviders): void => {
