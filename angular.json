@@ -6,21 +6,21 @@
     "ngx-cookie-service": {
       "projectType": "library",
       "root": "projects/ngx-cookie-service",
-      "sourceRoot": "projects/ngx-cookie-service/src",
+      "sourceRoot": "projects/ngx-cookie-service",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
             "tsConfig": "projects/ngx-cookie-service/tsconfig.lib.json",
-            "project": "projects/ngx-cookie-service/ng-package.json"
+            "outputPath": "dist/ngx-cookie-service"
           },
           "configurations": {
             "production": {
               "tsConfig": "projects/ngx-cookie-service/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/ngx-cookie-service/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
           "defaultConfiguration": "production"
@@ -39,20 +39,21 @@
     "ngx-cookie-service-ssr": {
       "projectType": "library",
       "root": "projects/ngx-cookie-service-ssr",
-      "sourceRoot": "projects/ngx-cookie-service-ssr/src",
+      "sourceRoot": "projects/ngx-cookie-service-ssr",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
-            "project": "projects/ngx-cookie-service-ssr/ng-package.json"
+            "tsConfig": "projects/ngx-cookie-service-ssr/tsconfig.lib.json",
+            "outputPath": "dist/ngx-cookie-service-ssr"
           },
           "configurations": {
             "production": {
               "tsConfig": "projects/ngx-cookie-service-ssr/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/ngx-cookie-service-ssr/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
           "defaultConfiguration": "production"
