@@ -170,6 +170,12 @@ describe('NgxCookieServiceService', () => {
 
         expect(cookieService.getAll()).toEqual({ 'my cookie': '1', _secure: '2', '__Host-csrf': 'REAL', '__Secure-sid': 'REAL' });
       });
+      it('should keep genuine __Host- and __Secure- cookies with encoded characters after the prefix', () => {
+        documentCookieGetterSpy.mockReturnValue('__Host-a%20b=REAL; __Secure-my%20sid=REAL; %5F_Host-a%20b=ATTACKER; __Host%2Da%20b=ATTACKER');
+
+        expect(cookieService.getAll()).toEqual({ '__Host-a b': 'REAL', '__Secure-my sid': 'REAL' });
+        expect(cookieService.get('__Host-a b')).toEqual('REAL');
+      });
     });
     describe('#set', () => {
       it('should set cookie with default SameSite option', () => {

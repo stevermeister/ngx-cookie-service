@@ -60,6 +60,12 @@
         },
         "test": {
           "builder": "@angular/build:unit-test"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["projects/ngx-cookie-service-ssr/**/*.ts", "projects/ngx-cookie-service-ssr/**/*.html"]
+          }
         }
       }
     }

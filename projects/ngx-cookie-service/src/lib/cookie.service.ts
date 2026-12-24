@@ -159,7 +159,7 @@ export class CookieService {
         const cookieName = CookieService.safeDecodeURIComponent(rawName);
         // Browsers enforce the __Host- and __Secure- prefixes only on the raw name, so "%5F_Host-x" is an ordinary cookie
         // that anyone on a sibling subdomain can set. Never let a percent-encoded name pose as a prefixed one.
-        if (rawName !== cookieName && CookieService.hasSecurityPrefix(cookieName)) {
+        if (CookieService.hasSecurityPrefix(cookieName) && !CookieService.hasSecurityPrefix(rawName)) {
           return;
         }
         // Browsers list the most specific cookie first when several share a name. Keep that one, as get() does.

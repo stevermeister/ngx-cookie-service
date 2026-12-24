@@ -36,7 +36,7 @@ jobs:
         run: pnpm i --frozen-lockfile
 
       - name: Test
-        run: pnpm test
+        run: pnpm test && pnpm test:ngx-cookie-service-ssr --watch=false
 
       - name: Build packages
         run: pnpm build:all

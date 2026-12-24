@@ -89,6 +89,22 @@ describe('SsrCookieService', () => {
       // Additional browser tests can be added here similar to cookie.service.spec.ts
     });
 
+    describe('#getAll', () => {
+      it('should not let a percent-encoded name pose as a __Host- or __Secure- cookie', () => {
+        documentCookieGetterSpy.mockReturnValue('%5F_Host-csrf=ATTACKER; __Host-csrf=REAL; %5F_Secure-sid=ATTACKER; __Secure-sid=REAL');
+
+        expect(cookieService.getAll()).toEqual({ '__Host-csrf': 'REAL', '__Secure-sid': 'REAL' });
+        expect(cookieService.get('__Host-csrf')).toEqual('REAL');
+      });
+
+      it('should keep genuine __Host- and __Secure- cookies with encoded characters after the prefix', () => {
+        documentCookieGetterSpy.mockReturnValue('__Host-a%20b=REAL; __Secure-my%20sid=REAL; %5F_Host-a%20b=ATTACKER; __Host%2Da%20b=ATTACKER');
+
+        expect(cookieService.getAll()).toEqual({ '__Host-a b': 'REAL', '__Secure-my sid': 'REAL' });
+        expect(cookieService.get('__Host-a b')).toEqual('REAL');
+      });
+    });
+
     describe('#set', () => {
       it('should set cookie on document in browser', () => {
         cookieService.set('foo', 'bar');
@@ -141,6 +157,14 @@ describe('SsrCookieService', () => {
 
         expect(deleteSpy).toHaveBeenCalledWith('a', { path: '/' });
         expect(deleteSpy).toHaveBeenCalledWith('b', { path: '/' });
+      });
+
+      it('should not treat a percent-encoded name as a __Host- cookie', () => {
+        const deleteSpy = vi.spyOn(cookieService, 'delete');
+        documentCookieGetterSpy.mockReturnValue('%5F_Host-csrf=ATTACKER; b=1');
+        cookieService.deleteAll();
+
+        expect(deleteSpy.mock.calls.map((call) => call[0])).toEqual(['b']);
       });
     });
 
@@ -255,6 +279,34 @@ describe('SsrCookieService', () => {
         expect(Object.keys(cookies)).toEqual(['__proto__', 'hasOwnProperty', 'b']);
         expect(Object.getOwnPropertyDescriptor(cookies, '__proto__')?.value).toEqual('x');
       });
+
+      it('should not let a percent-encoded name pose as a __Host- or __Secure- cookie', () => {
+        requestMock.headers.set('cookie', '%5F_Host-csrf=ATTACKER; __Host-csrf=REAL; %5F_Secure-sid=ATTACKER; __Secure-sid=REAL');
+
+        expect(cookieService.getAll()).toEqual({ '__Host-csrf': 'REAL', '__Secure-sid': 'REAL' });
+        expect(cookieService.get('__Host-csrf')).toEqual('REAL');
+      });
+
+      it('should match the __Host- and __Secure- prefixes case-insensitively, like browsers', () => {
+        requestMock.headers.set('cookie', '%5F_host-csrf=ATTACKER; _%5FSECURE-sid=ATTACKER; %5F%5FHost-x=ATTACKER; __Host%2Dcsrf=ATTACKER');
+
+        expect(cookieService.getAll()).toEqual({});
+      });
+
+      it('should still decode other percent-encoded names, and keep literal prefixed names', () => {
+        requestMock.headers.set('cookie', 'my%20cookie=1; %5Fsecure=2; __Host-csrf=REAL; __Secure-sid=REAL');
+
+        expect(cookieService.getAll()).toEqual({ 'my cookie': '1', _secure: '2', '__Host-csrf': 'REAL', '__Secure-sid': 'REAL' });
+      });
+
+      it('should keep genuine __Host- and __Secure- cookies with encoded characters after the prefix', () => {
+        requestMock.headers.set('cookie', '__Host-a%20b=REAL; __Secure-my%20sid=REAL; %5F_Host-a%20b=ATTACKER; __Host%2Da%20b=ATTACKER');
+        cookieService.set('__Host-c d', 'SET', { secure: true, path: '/' });
+
+        expect(cookieService.getAll()).toEqual({ '__Host-a b': 'REAL', '__Secure-my sid': 'REAL', '__Host-c d': 'SET' });
+        expect(cookieService.get('__Host-a b')).toEqual('REAL');
+        expect(cookieService.get('__Host-c d')).toEqual('SET');
+      });
     });
 
     describe('#deleteAll', () => {
@@ -273,6 +325,13 @@ describe('SsrCookieService', () => {
           'a=;Expires=Thu, 01 Jan 1970 00:00:01 GMT;Path=/;SameSite=Lax;',
           'b=;Expires=Thu, 01 Jan 1970 00:00:01 GMT;Path=/;SameSite=Lax;',
         ]);
+      });
+
+      it('should not treat a percent-encoded name as a __Host- cookie', () => {
+        requestMock.headers.set('cookie', '%5F_Host-csrf=ATTACKER; b=1');
+        cookieService.deleteAll();
+
+        expect((responseInitMock.headers as Headers).getSetCookie().map((cookie) => cookie.split('=')[0])).toEqual(['b']);
       });
     });
 
