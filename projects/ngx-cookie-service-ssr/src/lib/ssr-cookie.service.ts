@@ -87,6 +87,14 @@ export class SsrCookieService {
   }
 
   /**
+   * Whether a cookie name carries a `__Host-` or `__Secure-` prefix. Browsers match these prefixes case-insensitively.
+   */
+  private static hasSecurityPrefix(name: string): boolean {
+    const lowerName = name.toLowerCase();
+    return lowerName.startsWith('__host-') || lowerName.startsWith('__secure-');
+  }
+
+  /**
    * Return `true` if {@link Document} is accessible, otherwise return `false`
    *
    * @param name Cookie name
@@ -143,7 +151,13 @@ export class SsrCookieService {
           // Cookie without value (invalid, but handle gracefully)
           return;
         }
-        const cookieName = SsrCookieService.safeDecodeURIComponent(trimmedCookie.substring(0, equalIndex));
+        const rawName = trimmedCookie.substring(0, equalIndex);
+        const cookieName = SsrCookieService.safeDecodeURIComponent(rawName);
+        // Browsers enforce the __Host- and __Secure- prefixes only on the raw name, so "%5F_Host-x" is an ordinary cookie
+        // that anyone on a sibling subdomain can set. Never let a percent-encoded name pose as a prefixed one.
+        if (SsrCookieService.hasSecurityPrefix(cookieName) && !SsrCookieService.hasSecurityPrefix(rawName)) {
+          return;
+        }
         // Browsers list the most specific cookie first when several share a name. Keep that one, as get() does.
         if (Object.hasOwn(cookies, cookieName)) {
           return;
